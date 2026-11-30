@@ -66,6 +66,9 @@
   @if (archive.error()) {
     <p class="error" role="alert">{{ archive.error() }}</p>
   }
+  @if (names.error()) {
+    <p class="error" role="alert">{{ names.error() }}</p>
+  }
   @if (hasDrafts()) {
     <p class="pending" role="status">Modifiche non salvate: premi Salva nella giornata.</p>
   }

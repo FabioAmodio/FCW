@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { Archive } from './archive';
+import { TeamNames, parseTeamNames } from './team-names';
 import { parseDataset, parseSimulations, type Dataset } from './domain';
 
 const fixtureData = (): Dataset =>
@@ -33,6 +34,7 @@ describe('Local-first app', () => {
     localStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.spyOn(TeamNames.prototype, 'load').mockResolvedValue();
     window.history.replaceState(null, '', '#classifica');
     TestBed.configureTestingModule({ imports: [App] });
   });
@@ -125,6 +127,47 @@ describe('Local-first app', () => {
     app.selectFavorite('B');
     expect(archive.favoriteTeam()).toBe('A');
     expect(archive.error()).toContain('QuotaExceeded');
+  });
+  it('uses local aliases in views and comparisons while retaining raw names and match identities', async () => {
+    const archive = TestBed.inject(Archive);
+    const dataset = fixtureData();
+    const api = dataset.seasons[0];
+    api.source = 'football-data';
+    api.teams[0].name = 'SSC Napoli';
+    api.teams[1].name = 'Genoa CFC';
+    const fc = structuredClone(api);
+    fc.id = 'fc';
+    fc.source = 'fc';
+    fc.teams[0].name = 'Napoli';
+    fc.teams[1].name = 'GENOA';
+    dataset.seasons.push(fc);
+    archive.saveDataset(dataset);
+    archive.saveFavoriteTeam('SSC Napoli');
+    TestBed.inject(TeamNames).aliases.set(
+      parseTeamNames({
+        'SSC Napoli': 'Napoli',
+        'Genoa CFC': 'Genoa',
+      }),
+    );
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    const original = JSON.stringify(archive.dataset());
+    expect(app.teamLabel('a')).toBe('NAPOLI');
+    expect(app.teamLabel('b')).toBe('Genoa');
+    expect(fixture.nativeElement.querySelector('.ranking tbody tr.selected th').textContent).toBe(
+      'NAPOLI',
+    );
+    app.comparisonIds.set(['s', 'fc']);
+    expect(app.chart().map((line) => line.available)).toEqual([true, true]);
+    app.selectSeason('fc');
+    expect(app.favoriteInSeason()?.name).toBe('Napoli');
+    app.selectFavorite('Napoli');
+    expect(archive.favoriteTeam()).toBe('Napoli');
+    app.selectSeason('s');
+    expect(app.favoriteInSeason()?.name).toBe('SSC Napoli');
+    expect(JSON.stringify(archive.dataset())).toBe(original);
   });
   it('still opens valid history if the separate simulation storage is corrupt', async () => {
     const archive = TestBed.inject(Archive);

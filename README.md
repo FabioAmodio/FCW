@@ -73,7 +73,36 @@ Esportare comunque un backup prima degli aggiornamenti. Non copiare esportazioni
 in `public`: la verifica blocca dati marcati `fc` negli asset pubblicabili.
 Verificare separatamente provenienza e diritti prima di qualsiasi pubblicazione.
 
-### Fusione storico FC e dati API
+## Nomi locali delle squadre
+
+Il file opzionale `public/data/team-names.json` traduce i nomi estesi in nomi
+locali, ad esempio:
+
+```json
+{
+  "SSC Napoli": "Napoli",
+  "FC Internazionale Milano": "Inter",
+  "Genoa CFC": "Genoa"
+}
+```
+
+Sono già incluse le corrispondenze delle 20 squadre della stagione configurata.
+La ricerca ignora maiuscole/minuscole e spazi esterni. I nomi non presenti e,
+se il file non esiste (HTTP 404), tutti i nomi restano quelli originali, con
+la formattazione abituale: preferita in MAIUSCOLO, altre con sola iniziale
+maiuscola. ID, risultati, nomi nel JSON storico ed export non vengono cambiati.
+
+La stessa traduzione è usata per riconoscere la preferita (anche salvata in
+precedenza con nome esteso) e confrontare squadre API/FC. Le nuove preferenze
+sono salvate con il nome locale. Non vengono trasferite simulazioni tra fonti.
+
+Il file viene cercato all'avvio dal sito statico, non dalle API. La copia
+validata è salvata nel browser per l'uso offline; errori di caricamento o
+contenuto sono visibili e non cancellano la copia valida precedente. Un 404
+esplicito rimuove invece la vecchia trascodifica. Per aggiornare le corrispondenze,
+modificare il file, pubblicarlo e ricaricare l'app.
+
+## Fusione storico FC e dati API
 
 - Import dello storico e **Aggiorna archivio** usano la stessa fusione locale.
   Funziona in entrambi gli ordini: prima FC e poi API, oppure viceversa.

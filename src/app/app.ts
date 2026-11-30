@@ -1,6 +1,7 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Archive } from './archive';
+import { TeamNames } from './team-names';
 import {
   conflicts,
   effectiveScore,
@@ -22,6 +23,7 @@ export class App {
   readonly page = signal<'classifica' | 'risultati' | 'confronto'>(this.readPage());
   readonly slideDirection = signal<'left' | 'right'>('left');
   readonly archive = inject(Archive);
+  readonly names = inject(TeamNames);
   readonly seasonId = signal('');
   readonly comparisonIds = signal<string[]>([]);
   readonly simulationId = signal('');
@@ -31,9 +33,7 @@ export class App {
   readonly seasons = computed(() => {
     const priority = { 'football-data': 0, fc: 1, demo: 2 };
     return [...(this.archive.dataset()?.seasons ?? [])].sort(
-      (a, b) =>
-        b.startYear - a.startYear ||
-        priority[a.source] - priority[b.source],
+      (a, b) => b.startYear - a.startYear || priority[a.source] - priority[b.source],
     );
   });
   readonly season = computed(
@@ -76,9 +76,7 @@ export class App {
     return this.seasons()
       .filter((s) => ids.includes(s.id))
       .map((s, index) => {
-        const team = s.teams.find(
-          (t) => t.name.toLocaleLowerCase('it') === this.selectedTeam().toLocaleLowerCase('it'),
-        );
+        const team = s.teams.find((t) => this.names.sameTeam(t.name, this.selectedTeam()));
         const points = team
           ? [
               -team.penalty,
@@ -119,6 +117,7 @@ export class App {
 
   constructor() {
     void this.archive.load();
+    void this.names.load();
   }
   seasonLabel(season: Season): string {
     if (season.source === 'demo') return season.label;
@@ -128,17 +127,14 @@ export class App {
     this.persist(() => {
       const team = this.season()?.teams.find((t) => t.name === name);
       if (!team) throw new Error('Squadra non presente nella stagione.');
-      this.archive.saveFavoriteTeam(team.name);
+      this.archive.saveFavoriteTeam(this.names.localName(team.name));
     });
   }
   isFavorite(name: string): boolean {
-    return (
-      name.trim().toLocaleLowerCase('it') ===
-      this.archive.favoriteTeam().trim().toLocaleLowerCase('it')
-    );
+    return this.names.sameTeam(name, this.archive.favoriteTeam());
   }
   displayTeamName(name: string): string {
-    const lower = name.trim().toLocaleLowerCase('it');
+    const lower = this.names.localName(name).toLocaleLowerCase('it');
     return this.isFavorite(name)
       ? lower.toLocaleUpperCase('it')
       : lower.charAt(0).toLocaleUpperCase('it') + lower.slice(1);
