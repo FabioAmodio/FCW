@@ -1,0 +1,391 @@
+:host {
+  display: block;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #cbd5e1;
+  background: #f1f5f9;
+}
+.brand {
+  margin-right: 0.3rem;
+}
+nav {
+  display: flex;
+  gap: 0.2rem;
+}
+nav a {
+  text-decoration: none;
+  color: #334155;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.2rem;
+}
+nav a.active {
+  color: #fff;
+  background: #2563eb;
+}
+main {
+  padding: 0.5rem 0.6rem;
+}
+h1,
+h2 {
+  margin: 0.3rem 0;
+  font-size: 1rem;
+}
+input,
+select,
+button,
+.file-button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #b8c4d2;
+  background: white;
+  border-radius: 0.2rem;
+  padding: 0.3rem 0.45rem;
+}
+input,
+select {
+  max-width: 100%;
+  min-width: 0;
+}
+button,
+summary,
+.file-button {
+  cursor: pointer;
+}
+button:hover {
+  background: #eff6ff;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible,
+.file-button:focus-within {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.check input {
+  accent-color: #2563eb;
+}
+.management {
+  margin-bottom: 0.4rem;
+  color: #475569;
+}
+.management[open] {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem;
+}
+.management p {
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+  padding-top: 0.5rem;
+}
+.tools label:not(.file-button),
+.team-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.file-button {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+}
+.file-button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-button:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.error,
+.pending {
+  margin: 0 0 0.4rem;
+  padding: 0.5rem;
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+.pending {
+  color: #854d0e;
+  background: #fefce8;
+  border-color: #fde68a;
+}
+.conflict {
+  color: #9a3412;
+}
+.demo {
+  margin: 0.3rem 0;
+  color: #854d0e;
+  font-size: 0.8rem;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+th,
+td {
+  padding: 0.25rem 0.45rem;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+thead {
+  background: #f1f5f9;
+}
+tbody tr:nth-child(even) {
+  background: #fffbeb;
+}
+.selected {
+  color: #1d4ed8;
+}
+.points {
+  font-weight: 700;
+}
+.ranking {
+  margin-bottom: 0.7rem;
+  max-width: 1100px;
+}
+.matchdays {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 0.5rem;
+}
+.matchday {
+  border: 1px solid #cbd5e1;
+  min-width: 0;
+  padding: 0.35rem;
+}
+.day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+.day-heading h2 {
+  font-size: 0.85rem;
+}
+.day-heading small {
+  color: #64748b;
+  font-size: 0.7rem;
+}
+.match-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.8rem 2.8rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.25rem;
+  padding: 0.18rem 0;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.8rem;
+}
+.home {
+  text-align: right;
+}
+.home,
+.away {
+  overflow-wrap: anywhere;
+}
+.match-row input {
+  width: 100%;
+  padding: 0.25rem 0.1rem;
+  text-align: center;
+  appearance: textfield;
+}
+.match-row input::-webkit-inner-spin-button,
+.match-row input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.effective {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.7rem;
+}
+.save-day {
+  width: 100%;
+  margin-top: 0.35rem;
+  color: #1d4ed8;
+}
+.discard-day {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.day-navigation,
+.mobile-only {
+  display: none;
+}
+.comparison {
+  max-width: 1100px;
+  margin: auto;
+}
+.team-selector {
+  max-width: 300px;
+  margin: 0.6rem 0;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  border: 0;
+  padding: 0;
+}
+legend {
+  margin: 0.5rem 0;
+}
+svg {
+  width: 100%;
+  display: block;
+}
+svg text {
+  fill: #475569;
+  font-size: 14px;
+}
+.override {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid #e2e8f0;
+}
+footer {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 1rem;
+}
+@media (max-width: 600px) {
+  header {
+    gap: 0.4rem;
+  }
+  header > select[aria-label='Stagione'] {
+    flex: 1;
+    min-width: 115px;
+  }
+  header > select[aria-label='Scenario'] {
+    max-width: 65%;
+  }
+  header > select[aria-label='Squadra preferita'] {
+    max-width: 55%;
+  }
+  nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+  nav a {
+    flex: 1;
+    text-align: center;
+    padding: 0.65rem 0.3rem;
+  }
+  .mobile-only {
+    display: block;
+  }
+  main {
+    padding: 0.4rem;
+  }
+  .season-view:not(.results-page) .results,
+  .season-view.results-page .ranking {
+    display: none;
+  }
+  input,
+  select,
+  button,
+  .file-button {
+    min-height: 44px;
+  }
+  .ranking th,
+  .ranking td {
+    padding: 0.4rem 0.25rem;
+  }
+  .day-navigation {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin: 0.2rem 0 0.5rem;
+  }
+  .day-navigation select {
+    flex: 1;
+    text-align: center;
+  }
+  .day-navigation button {
+    width: 44px;
+    font-size: 1.5rem;
+  }
+  .matchdays {
+    display: block;
+    overflow: hidden;
+  }
+  .matchday:not(.current) {
+    display: none;
+  }
+  .results {
+    touch-action: pan-y;
+  }
+  .matchday {
+    padding: 0.5rem;
+  }
+  .match-row {
+    grid-template-columns: minmax(0, 1fr) 2.8rem 2.8rem minmax(0, 1fr);
+    padding: 0.25rem 0;
+    font-size: 0.9rem;
+  }
+  .match-row input {
+    font-size: 16px;
+  }
+  .slide-left .current {
+    animation: slide-left 0.15s ease-out;
+  }
+  .slide-right .current {
+    animation: slide-right 0.15s ease-out;
+  }
+  @keyframes slide-left {
+    from {
+      transform: translateX(25px);
+      opacity: 0.5;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+  @keyframes slide-right {
+    from {
+      transform: translateX(-25px);
+      opacity: 0.5;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-left .current,
+  .slide-right .current {
+    animation: none;
+  }
+}

@@ -1,0 +1,350 @@
+<header>
+  <strong class="brand">FCW</strong>
+  @if (season(); as current) {
+    <select aria-label="Stagione" [ngModel]="current.id" (ngModelChange)="selectSeason($event)">
+      @for (s of seasons(); track s.id) {
+        <option [value]="s.id">
+          {{ seasonLabel(s) }}
+        </option>
+      }
+    </select>
+    <select
+      aria-label="Squadra preferita"
+      [ngModel]="favoriteInSeason()?.name ?? archive.favoriteTeam()"
+      (ngModelChange)="selectFavorite($event)"
+    >
+      <option value="" disabled>Squadra preferita</option>
+      @if (archive.favoriteTeam() && !favoriteInSeason()) {
+        <option [value]="archive.favoriteTeam()" disabled>
+          {{ displayTeamName(archive.favoriteTeam()) }} (assente)
+        </option>
+      }
+      @for (team of current.teams; track team.id) {
+        <option [value]="team.name">{{ displayTeamName(team.name) }}</option>
+      }
+    </select>
+  }
+  <nav aria-label="Pagine">
+    <a
+      href="#classifica"
+      [class.active]="page() === 'classifica'"
+      [attr.aria-current]="page() === 'classifica' ? 'page' : null"
+      >Classifica</a
+    >
+    <a
+      class="mobile-only"
+      href="#risultati"
+      [class.active]="page() === 'risultati'"
+      [attr.aria-current]="page() === 'risultati' ? 'page' : null"
+      >Risultati</a
+    >
+    <a
+      href="#confronto"
+      [class.active]="page() === 'confronto'"
+      [attr.aria-current]="page() === 'confronto' ? 'page' : null"
+      >Confronto</a
+    >
+  </nav>
+  <select
+    aria-label="Scenario"
+    [ngModel]="simulationId()"
+    (ngModelChange)="simulationId.set($event)"
+  >
+    <option value="">Archivio</option>
+    @for (sim of archive.simulations().simulations; track sim.id) {
+      <option [value]="sim.id">{{ sim.name }}</option>
+    }
+  </select>
+  @if (simulation()) {
+    <label class="check"
+      ><input type="checkbox" [ngModel]="variant()" (ngModelChange)="variant.set($event)" />Variante
+      locale</label
+    >
+  }
+</header>
+<main>
+  @if (archive.error()) {
+    <p class="error" role="alert">{{ archive.error() }}</p>
+  }
+  @if (hasDrafts()) {
+    <p class="pending" role="status">Modifiche non salvate: premi Salva nella giornata.</p>
+  }
+  <details class="management">
+    <summary>
+      Dati e simulazioni
+      @if (problems().length) {
+        <strong class="conflict">· {{ problems().length }} conflitti</strong>
+      }
+    </summary>
+    <div class="tools">
+      <button (click)="archive.refresh()" [disabled]="hasDrafts()">Aggiorna archivio</button>
+      <label class="file-button"
+        >Importa storico<input
+          type="file"
+          accept=".json,application/json"
+          [disabled]="hasDrafts()"
+          (change)="import($event, 'data')"
+      /></label>
+      <label class="file-button"
+        >Importa simulazioni<input
+          type="file"
+          accept=".json,application/json"
+          (change)="import($event, 'simulations')"
+      /></label>
+      <button (click)="download('data')" [disabled]="!archive.dataset()">Esporta storico</button>
+      <button (click)="download('simulations')">Esporta simulazioni</button>
+      <label>Nuova simulazione<input [(ngModel)]="newName" maxlength="200" /></label>
+      <button (click)="createSimulation()">Crea</button>
+    </div>
+    @if (archive.notice()) {
+      <p role="status">{{ archive.notice() }}</p>
+    }
+    <p>Import e simulazioni restano nel browser. Esporta un backup prima di cancellarne i dati.</p>
+    <p>
+      Classifica non certificata: 3 punti per vittoria; parità per differenza reti, gol fatti, nome;
+      penalizzazioni incluse.
+    </p>
+    @if (simulation(); as sim) {
+      <p>
+        {{
+          variant()
+            ? 'Vista con tutti i risultati locali.'
+            : 'I risultati ufficiali prevalgono; i locali completano solo le gare non disputate.'
+        }}
+      </p>
+      @for (o of sim.overrides; track o.seasonId + ':' + o.matchId) {
+        <div class="override">
+          <span
+            >{{ o.seasonId }} · {{ o.matchId }} · {{ o.homeGoals }} - {{ o.awayGoals }}
+            @if (problems().includes(o)) {
+              <strong class="conflict"> · Base cambiata o partita assente</strong>
+            }
+          </span>
+          <button (click)="removeOverride(o.seasonId, o.matchId)" [disabled]="hasDrafts()">
+            Rimuovi variante
+          </button>
+        </div>
+      }
+    }
+  </details>
+  @if (season(); as current) {
+    @if (current.source === 'demo') {
+      <p class="demo">Demo sintetica · Non sono risultati reali</p>
+    }
+    @if (page() === 'confronto') {
+      <section class="comparison" aria-label="Confronto stagioni">
+        <h1>Confronto stagioni</h1>
+        <p>{{ displayTeamName(selectedTeam()) }}</p>
+        <fieldset>
+          <legend>Stagioni (massimo 5)</legend>
+          @for (s of seasons(); track s.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [checked]="comparisonIds().includes(s.id)"
+                (change)="comparisonChanged(s.id, $event)"
+              />{{ seasonLabel(s) }}</label
+            >
+          }
+        </fieldset>
+        <svg
+          viewBox="0 0 780 250"
+          role="img"
+          aria-label="Punti cumulativi per giornata; valori nella tabella"
+        >
+          <line x1="40" y1="30" x2="40" y2="210" stroke="#64748b" />
+          <line x1="40" y1="210" x2="740" y2="210" stroke="#64748b" />
+          <text x="2" y="32">{{ maxPoints() }}</text>
+          <text x="2" y="215">{{ minPoints() }}</text>
+          <text x="40" y="240">0</text>
+          <text x="680" y="240">G {{ maxDay() }}</text>
+          @for (line of chart(); track line.id) {
+            @if (line.available) {
+              <polyline
+                [attr.points]="polyline(line.points, line.days)"
+                fill="none"
+                [attr.stroke]="line.color"
+                stroke-width="3"
+              />
+            }
+          }
+        </svg>
+        <details>
+          <summary>Punti per giornata</summary>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Stagione</th>
+                  <th>Punti cumulativi</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of chart(); track line.id) {
+                  <tr>
+                    <th [style.color]="line.color">{{ line.label }}</th>
+                    <td>{{ line.available ? line.points.join(' / ') : 'Squadra non presente' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    } @else {
+      <div class="season-view" [class.results-page]="page() === 'risultati'">
+        <section class="ranking" aria-label="Classifica">
+          <h1>Classifica</h1>
+          <div class="table-scroll" tabindex="0" aria-label="Classifica scorrevole">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Squadra</th>
+                  <th scope="col">Pt</th>
+                  <th scope="col">G</th>
+                  <th scope="col">V</th>
+                  <th scope="col">N</th>
+                  <th scope="col">P</th>
+                  <th scope="col">GF</th>
+                  <th scope="col">GS</th>
+                  <th scope="col">DR</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.team.id; let i = $index) {
+                  <tr [class.selected]="isFavorite(row.team.name)">
+                    <td>{{ i + 1 }}</td>
+                    <th scope="row">{{ displayTeamName(row.team.name) }}</th>
+                    <td class="points">{{ row.points }}</td>
+                    <td>{{ row.played }}</td>
+                    <td>{{ row.won }}</td>
+                    <td>{{ row.drawn }}</td>
+                    <td>{{ row.lost }}</td>
+                    <td>{{ row.gf }}</td>
+                    <td>{{ row.ga }}</td>
+                    <td>{{ row.gf - row.ga }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section
+          class="results"
+          aria-label="Risultati"
+          tabindex="0"
+          [class.slide-left]="slideDirection() === 'left'"
+          [class.slide-right]="slideDirection() === 'right'"
+          (pointerdown)="startSwipe($event)"
+          (pointerup)="endSwipe($event)"
+          (pointercancel)="cancelSwipe()"
+          (keydown)="dayKey($event)"
+        >
+          <div class="day-navigation">
+            <button
+              aria-label="Giornata precedente"
+              [disabled]="!canMoveDay(-1)"
+              (click)="moveDay(-1)"
+            >
+              ‹
+            </button>
+            <select
+              aria-label="Giornata"
+              [ngModel]="day()?.number"
+              (ngModelChange)="selectDay($event)"
+            >
+              @for (d of current.matchdays; track d.number) {
+                <option [ngValue]="d.number">Giornata {{ d.number }}</option>
+              }
+            </select>
+            <button
+              aria-label="Giornata successiva"
+              [disabled]="!canMoveDay(1)"
+              (click)="moveDay(1)"
+            >
+              ›
+            </button>
+          </div>
+          <div class="matchdays">
+            @for (d of current.matchdays; track d.number) {
+              <article
+                class="matchday"
+                [class.current]="d.number === day()?.number"
+                [attr.aria-label]="'Giornata ' + d.number"
+              >
+                <div class="day-heading">
+                  <h2>Giornata {{ d.number }}</h2>
+                  <small>{{ d.Giocata ? 'Iniziata' : 'Non iniziata' }}</small>
+                </div>
+                @for (m of d.matches; track m.id) {
+                  <div class="match-row">
+                    <span class="home">{{ teamLabel(m.home) }}</span>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      max="99"
+                      step="1"
+                      placeholder="–"
+                      [attr.aria-label]="
+                        'Gol casa ' +
+                        teamLabel(m.home) +
+                        ' contro ' +
+                        teamLabel(m.away) +
+                        ', giornata ' +
+                        d.number
+                      "
+                      [ngModel]="goal(d, m, 'homeGoals')"
+                      (ngModelChange)="editGoal(d, m, 'homeGoals', $event)"
+                    />
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      max="99"
+                      step="1"
+                      placeholder="–"
+                      [attr.aria-label]="
+                        'Gol ospiti ' +
+                        teamLabel(m.away) +
+                        ' contro ' +
+                        teamLabel(m.home) +
+                        ', giornata ' +
+                        d.number
+                      "
+                      [ngModel]="goal(d, m, 'awayGoals')"
+                      (ngModelChange)="editGoal(d, m, 'awayGoals', $event)"
+                    />
+                    <span class="away">{{ teamLabel(m.away) }}</span>
+                    @if (edited(m) && d.Giocata && m.homeGoals >= 0) {
+                      @if (
+                        goal(d, m, 'homeGoals') !== m.homeGoals ||
+                        goal(d, m, 'awayGoals') !== m.awayGoals
+                      ) {
+                        <small class="effective">In classifica: {{ score(d, m) }}</small>
+                      }
+                    }
+                  </div>
+                }
+                <button class="save-day" [disabled]="!dirty(d)" (click)="saveDay(d)">
+                  Salva giornata {{ d.number }}
+                </button>
+                @if (dirty(d)) {
+                  <button class="discard-day" (click)="discardDay(d)">Annulla modifiche</button>
+                }
+              </article>
+            } @empty {
+              <p>Nessuna giornata disponibile.</p>
+            }
+          </div>
+        </section>
+      </div>
+    }
+    @if (current.source === 'football-data') {
+      <footer>Football data provided by the Football-Data.org API</footer>
+    }
+  } @else {
+    <p>Importa uno storico JSON oppure aggiorna l'archivio dal menu Dati e simulazioni.</p>
+  }
+</main>
