@@ -39,7 +39,11 @@
       >Risultati</a
     >
     <a
-      href="#confronto"
+      role="link"
+      [attr.href]="canCompare() ? '#confronto' : null"
+      [attr.aria-disabled]="!canCompare()"
+      [attr.tabindex]="canCompare() ? null : -1"
+      [title]="canCompare() ? 'Confronto stagioni' : 'Seleziona prima una squadra preferita'"
       [class.active]="page() === 'confronto'"
       [attr.aria-current]="page() === 'confronto' ? 'page' : null"
       >Confronto</a
@@ -135,65 +139,161 @@
       <p class="demo">Demo sintetica · Non sono risultati reali</p>
     }
     @if (page() === 'confronto') {
-      <section class="comparison" aria-label="Confronto stagioni">
-        <h1>Confronto stagioni</h1>
-        <p>{{ displayTeamName(selectedTeam()) }}</p>
-        <fieldset>
-          <legend>Stagioni (massimo 5)</legend>
-          @for (s of seasons(); track s.id) {
-            <label class="check"
-              ><input
-                type="checkbox"
-                [checked]="comparisonIds().includes(s.id)"
-                (change)="comparisonChanged(s.id, $event)"
-              />{{ seasonLabel(s) }}</label
-            >
-          }
-        </fieldset>
-        <svg
-          viewBox="0 0 780 250"
-          role="img"
-          aria-label="Punti cumulativi per giornata; valori nella tabella"
-        >
-          <line x1="40" y1="30" x2="40" y2="210" stroke="#64748b" />
-          <line x1="40" y1="210" x2="740" y2="210" stroke="#64748b" />
-          <text x="2" y="32">{{ maxPoints() }}</text>
-          <text x="2" y="215">{{ minPoints() }}</text>
-          <text x="40" y="240">0</text>
-          <text x="680" y="240">G {{ maxDay() }}</text>
-          @for (line of chart(); track line.id) {
-            @if (line.available) {
-              <polyline
-                [attr.points]="polyline(line.points, line.days)"
-                fill="none"
-                [attr.stroke]="line.color"
-                stroke-width="3"
-              />
-            }
-          }
-        </svg>
-        <details>
-          <summary>Punti per giornata</summary>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Stagione</th>
-                  <th>Punti cumulativi</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of chart(); track line.id) {
-                  <tr>
-                    <th [style.color]="line.color">{{ line.label }}</th>
-                    <td>{{ line.available ? line.points.join(' / ') : 'Squadra non presente' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+      @if (canCompare()) {
+        <section class="comparison" aria-label="Confronto stagioni">
+          <h1>Confronto stagioni</h1>
+          <p>{{ displayTeamName(selectedTeam()) }}</p>
+          <div class="comparison-layout">
+            <fieldset class="chart-seasons" aria-label="Legenda colore e stagione">
+              <legend>Stagioni e colori</legend>
+              <div class="comparison-actions">
+                <button (click)="selectAllComparisons()">Tutte</button>
+                <button (click)="comparisonIds.set([])">Nessuna</button>
+              </div>
+              @for (s of seasons(); track s.id) {
+                <label class="check"
+                  ><input
+                    type="checkbox"
+                    [checked]="selectedComparisonIds().includes(s.id)"
+                    (change)="comparisonChanged(s.id, $event)"
+                  /><span class="swatch" [style.border-color]="seasonColor(s.id)"></span
+                  ><span
+                    >{{ seasonLabel(s) }}
+                    @if (!seasonHasFavorite(s)) {
+                      <small class="absent-team">Squadra non presente</small>
+                    }
+                  </span></label
+                >
+              }
+            </fieldset>
+            <div class="chart-panel">
+              @if (!chart().length) {
+                <p>Seleziona le stagioni da confrontare.</p>
+              }
+              <p class="chart-help" id="chart-help">
+                Punti cumulativi per giornata. Passa sui punti o toccali; da tastiera usa le frecce
+                (su/giù per la stagione).
+              </p>
+              <div class="chart-scroll">
+                <svg
+                  class="points-chart"
+                  viewBox="0 0 1000 520"
+                  role="group"
+                  tabindex="0"
+                  aria-label="Grafico giornata e punti"
+                  aria-describedby="chart-help"
+                  (keydown)="chartKey($event)"
+                  (blur)="activePoint.set(null)"
+                >
+                  @for (value of pointTicks(); track value) {
+                    <line
+                      class="grid-line"
+                      x1="60"
+                      x2="970"
+                      [attr.y1]="chartY(value)"
+                      [attr.y2]="chartY(value)"
+                    />
+                    <text class="tick" x="48" [attr.y]="chartY(value) + 4" text-anchor="end">
+                      {{ value }}
+                    </text>
+                  }
+                  @for (value of dayTicks(); track value) {
+                    <line
+                      class="grid-line"
+                      [attr.x1]="chartX(value)"
+                      [attr.x2]="chartX(value)"
+                      y1="30"
+                      y2="460"
+                    />
+                    <text class="tick" [attr.x]="chartX(value)" y="480" text-anchor="middle">
+                      {{ value }}
+                    </text>
+                  }
+                  <text x="12" y="18">Punti</text>
+                  <text x="515" y="510" text-anchor="middle">Giornata</text>
+                  <line class="axis-line" x1="60" y1="30" x2="60" y2="460" />
+                  <line class="axis-line" x1="60" y1="460" x2="970" y2="460" />
+                  @for (line of chart(); track line.id) {
+                    @if (line.available) {
+                      <polyline
+                        [attr.points]="polyline(line.points, line.days)"
+                        fill="none"
+                        [attr.stroke]="line.color"
+                        stroke-width="2"
+                      />
+                      @for (points of line.points; track $index; let i = $index) {
+                        <circle
+                          class="data-point"
+                          [attr.cx]="chartX(line.days[i])"
+                          [attr.cy]="chartY(points)"
+                          r="5"
+                          [attr.fill]="line.color"
+                          [attr.aria-label]="
+                            line.label + ', giornata ' + line.days[i] + ', punti ' + points
+                          "
+                          (pointerenter)="activePoint.set({ seasonId: line.id, index: i })"
+                          (click)="activePoint.set({ seasonId: line.id, index: i })"
+                        >
+                          <title>
+                            {{ line.label }} · Giornata {{ line.days[i] }} · Punti {{ points }}
+                          </title>
+                        </circle>
+                      }
+                    }
+                  }
+                  @if (tooltip(); as tip) {
+                    <g class="chart-tooltip" aria-hidden="true">
+                      <circle
+                        [attr.cx]="tip.pointX"
+                        [attr.cy]="tip.pointY"
+                        r="7"
+                        fill="white"
+                        [attr.stroke]="tip.color"
+                        stroke-width="3"
+                      />
+                      <rect [attr.x]="tip.x" [attr.y]="tip.y" width="245" height="60" rx="4" />
+                      <text [attr.x]="tip.x + 10" [attr.y]="tip.y + 23">{{ tip.label }}</text>
+                      <text [attr.x]="tip.x + 10" [attr.y]="tip.y + 45">
+                        Giornata {{ tip.day }} · Punti {{ tip.points }}
+                      </text>
+                    </g>
+                  }
+                </svg>
+              </div>
+              @if (tooltip(); as tip) {
+                <p class="point-status" role="status">
+                  {{ tip.label }} · Giornata {{ tip.day }} · Punti {{ tip.points }}
+                </p>
+              }
+            </div>
           </div>
-        </details>
-      </section>
+          <details>
+            <summary>Punti per giornata</summary>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Stagione</th>
+                    <th>Punti cumulativi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of chart(); track line.id) {
+                    <tr>
+                      <th [style.color]="line.color">{{ line.label }}</th>
+                      <td>
+                        {{ line.available ? line.points.join(' / ') : 'Squadra non presente' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      } @else {
+        <p role="status">Seleziona una squadra preferita per aprire il confronto.</p>
+      }
     } @else {
       <div class="season-view" [class.results-page]="page() === 'risultati'">
         <section class="ranking" aria-label="Classifica">

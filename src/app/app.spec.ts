@@ -42,6 +42,120 @@ describe('Local-first app', () => {
     vi.unstubAllGlobals();
   });
 
+  it('disables comparison without a favorite, including a direct comparison URL', async () => {
+    const archive = TestBed.inject(Archive);
+    archive.saveDataset(fixtureData());
+    window.history.replaceState(null, '', '#confronto');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('nav a[role="link"]');
+    expect(link.getAttribute('aria-disabled')).toBe('true');
+    expect(link.hasAttribute('href')).toBe(false);
+    expect(fixture.nativeElement.querySelector('.comparison')).toBeNull();
+    expect(fixture.componentInstance.chart()).toHaveLength(0);
+    fixture.componentInstance.selectFavorite('A');
+    fixture.detectChanges();
+    expect(link.getAttribute('href')).toBe('#confronto');
+    expect(fixture.nativeElement.querySelector('.comparison')).not.toBeNull();
+  });
+  it.each(['fc', 'football-data'] as const)(
+    'hides demos without deleting them when %s data exists',
+    (source) => {
+      const archive = TestBed.inject(Archive);
+      const dataset = fixtureData();
+      archive.saveDataset(dataset);
+      const app = TestBed.createComponent(App).componentInstance;
+      expect(app.seasons()).toHaveLength(1);
+      const real = structuredClone(dataset.seasons[0]);
+      real.id = 'real';
+      real.source = source;
+      real.startYear = 2025;
+      archive.saveDataset({ ...dataset, seasons: [...dataset.seasons, real] });
+      expect(app.seasons().map((s) => s.id)).toEqual(['real']);
+      expect(app.season()?.id).toBe('real');
+      expect(archive.dataset()?.seasons).toHaveLength(2);
+      archive.saveDataset(dataset);
+      expect(app.seasons()[0].source).toBe('demo');
+    },
+  );
+  it('compares twenty seasons without a cap, retains colors and allows selecting none', () => {
+    const archive = TestBed.inject(Archive);
+    const dataset = fixtureData();
+    dataset.seasons = Array.from({ length: 20 }, (_, i) => ({
+      ...structuredClone(dataset.seasons[0]),
+      id: `s${i}`,
+      startYear: 2007 + i,
+    }));
+    archive.saveDataset(dataset);
+    archive.saveFavoriteTeam('A');
+    const app = TestBed.createComponent(App).componentInstance;
+    app.selectAllComparisons();
+    const colors = new Map(app.chart().map((s) => [s.id, s.color]));
+    expect(app.chart()).toHaveLength(20);
+    expect(new Set(colors.values()).size).toBe(20);
+    app.toggleComparison('s1', false);
+    expect(app.chart()).toHaveLength(19);
+    expect(app.chart().every((s) => s.color === colors.get(s.id))).toBe(true);
+    app.toggleComparison('s1', true);
+    expect(app.chart()).toHaveLength(20);
+    app.comparisonIds.set([]);
+    expect(app.chart()).toHaveLength(0);
+    expect(archive.error()).toBe('');
+  });
+  it('shows a color legend, numeric axes and exact point tooltips for pointer, touch click and keyboard', async () => {
+    const archive = TestBed.inject(Archive);
+    const dataset = fixtureData();
+    dataset.seasons[0].teams[0].penalty = 2;
+    dataset.seasons[0].matchdays[0].Giocata = true;
+    dataset.seasons[0].matchdays[0].matches[0].homeGoals = 2;
+    archive.saveDataset(dataset);
+    archive.saveFavoriteTeam('A');
+    window.history.replaceState(null, '', '#confronto');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const app = fixture.componentInstance;
+    expect(fixture.nativeElement.querySelectorAll('.chart-seasons .swatch')).toHaveLength(1);
+    expect(app.pointTicks()).toContain(-2);
+    expect(app.dayTicks()).toEqual([0, 1]);
+    const points = fixture.nativeElement.querySelectorAll('.data-point');
+    points[1].dispatchEvent(new Event('pointerenter'));
+    fixture.detectChanges();
+    expect(app.tooltip()?.day).toBe(1);
+    expect(app.tooltip()?.points).toBe(1);
+    expect(fixture.nativeElement.querySelector('.point-status').textContent).toContain(
+      'Giornata 1 · Punti 1',
+    );
+    app.activePoint.set(null);
+    points[0].dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(app.tooltip()?.points).toBe(-2);
+    const svg: SVGElement = fixture.nativeElement.querySelector('.points-chart');
+    svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    fixture.detectChanges();
+    expect(app.tooltip()?.points).toBe(1);
+    expect(app.polyline(app.chart()[0].points, app.chart()[0].days)).not.toContain('NaN');
+    svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(app.tooltip()).toBeNull();
+  });
+  it('compares the favorite rather than the first team if it is absent from the opened season', () => {
+    const archive = TestBed.inject(Archive);
+    const dataset = fixtureData();
+    const other = structuredClone(dataset.seasons[0]);
+    other.id = 'other';
+    other.teams[0].name = 'C';
+    dataset.seasons.push(other);
+    archive.saveDataset(dataset);
+    archive.saveFavoriteTeam('A');
+    const app = TestBed.createComponent(App).componentInstance;
+    app.selectSeason('other');
+    app.selectAllComparisons();
+    expect(app.selectedTeam()).toBe('A');
+    expect(app.chart().find((s) => s.id === 'other')?.available).toBe(false);
+    expect(app.chart().find((s) => s.id === 's')?.available).toBe(true);
+  });
   it('restores the archive and variants without API/network access', async () => {
     const archive = TestBed.inject(Archive);
     archive.saveDataset(fixtureData());
@@ -471,6 +585,7 @@ describe('Local-first app', () => {
   it('opens comparison as a separate view and responds to browser navigation', async () => {
     const archive = TestBed.inject(Archive);
     archive.saveDataset(fixtureData());
+    archive.saveFavoriteTeam('A');
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     window.history.replaceState(null, '', '#confronto');

@@ -31,6 +31,19 @@ uno storico reale della Serie A.
 - Su PC/tablet classifica e giornate sono nella stessa vista; **Confronto** è
   una pagina separata. Su mobile (fino a 600 px) **Classifica**, **Risultati** e
   **Confronto** sono pagine distinte, navigabili anche con Indietro/Avanti.
+- **Confronto** richiede una preferita selezionata, anche aprendo direttamente
+  il relativo indirizzo. Confronta la preferita anche se assente dalla stagione
+  attualmente aperta; le stagioni in cui non compare sono segnalate.
+- Nessun limite aggiuntivo al numero di stagioni confrontate: **Tutte** e
+  **Nessuna** facilitano la selezione. Checkbox e legenda colori sono in una
+  colonna a destra su desktop (oltre 1000 px), sopra il grafico su tablet/mobile.
+  I colori non cambiano selezionando o deselezionando altre stagioni.
+- Il grafico mostra griglia e tacche numeriche per giornate e punti, con tooltip
+  sui punti tramite mouse o tocco. Con il grafico a fuoco le frecce destra/sinistra
+  cambiano giornata, su/giù cambiano stagione; Esc chiude il tooltip. La tabella
+  testuale resta disponibile. Sugli schermi stretti scorre solo il grafico.
+- Quando esiste almeno una stagione API o FC, le demo non compaiono nei selettori
+  o nel confronto; i relativi dati e le eventuali simulazioni non sono cancellati.
 - Nei risultati mobile appare una sola giornata: swipe sinistra/destra,
   frecce o selettore per cambiarla. Di default viene mostrata l'ultima giornata
   iniziata, oppure la prima se nessuna è iniziata.

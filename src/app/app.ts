@@ -25,14 +25,20 @@ export class App {
   readonly archive = inject(Archive);
   readonly names = inject(TeamNames);
   readonly seasonId = signal('');
-  readonly comparisonIds = signal<string[]>([]);
+  readonly comparisonIds = signal<string[] | null>(null);
+  readonly canCompare = computed(() => !!this.archive.favoriteTeam().trim());
+  readonly activePoint = signal<{ seasonId: string; index: number } | null>(null);
   readonly simulationId = signal('');
   readonly variant = signal(false);
   readonly dayNumber = signal(0);
   private readonly daySeasonId = signal('');
   readonly seasons = computed(() => {
     const priority = { 'football-data': 0, fc: 1, demo: 2 };
-    return [...(this.archive.dataset()?.seasons ?? [])].sort(
+    const all = this.archive.dataset()?.seasons ?? [];
+    const visible = all.some((s) => s.source !== 'demo')
+      ? all.filter((s) => s.source !== 'demo')
+      : all;
+    return [...visible].sort(
       (a, b) => b.startYear - a.startYear || priority[a.source] - priority[b.source],
     );
   });
@@ -64,18 +70,20 @@ export class App {
   readonly selectedTeam = computed(
     () =>
       this.season()?.teams.find((t) => this.isFavorite(t.name))?.name ||
-      this.season()?.teams[0]?.name ||
-      '',
+      this.archive.favoriteTeam(),
   );
   readonly favoriteInSeason = computed(() =>
     this.season()?.teams.find((t) => this.isFavorite(t.name)),
   );
+  readonly selectedComparisonIds = computed(
+    () => this.comparisonIds() ?? (this.season() ? [this.season()!.id] : []),
+  );
   readonly chart = computed(() => {
-    const ids = this.comparisonIds().length ? this.comparisonIds() : [this.season()?.id];
-    const colors = ['#4ade80', '#38bdf8', '#fbbf24', '#c084fc', '#fb7185'];
+    if (!this.canCompare()) return [];
+    const ids = this.selectedComparisonIds();
     return this.seasons()
       .filter((s) => ids.includes(s.id))
-      .map((s, index) => {
+      .map((s) => {
         const team = s.teams.find((t) => this.names.sameTeam(t.name, this.selectedTeam()));
         const points = team
           ? [
@@ -92,7 +100,7 @@ export class App {
         return {
           id: s.id,
           label: this.seasonLabel(s),
-          color: colors[index % colors.length],
+          color: this.seasonColor(s.id),
           available: !!team,
           points,
           days: [0, ...s.matchdays.map((d) => d.number)],
@@ -100,9 +108,54 @@ export class App {
         };
       });
   });
-  readonly maxDay = computed(() => Math.max(1, ...this.chart().map((s) => s.lastDay)));
-  readonly maxPoints = computed(() => Math.max(10, ...this.chart().flatMap((s) => s.points)));
-  readonly minPoints = computed(() => Math.min(0, ...this.chart().flatMap((s) => s.points)));
+  readonly maxDay = computed(() =>
+    Math.max(
+      1,
+      ...this.chart()
+        .filter((s) => s.available)
+        .map((s) => s.lastDay),
+    ),
+  );
+  private readonly pointStep = computed(() => {
+    const points = this.chart().flatMap((s) => s.points);
+    const target = Math.max(10, Math.max(0, ...points) - Math.min(0, ...points)) / 8;
+    const scale = 10 ** Math.floor(Math.log10(target));
+    return [1, 2, 5, 10].find((n) => n * scale >= target)! * scale;
+  });
+  readonly maxPoints = computed(
+    () =>
+      Math.ceil(Math.max(10, ...this.chart().flatMap((s) => s.points)) / this.pointStep()) *
+      this.pointStep(),
+  );
+  readonly minPoints = computed(
+    () =>
+      Math.floor(Math.min(0, ...this.chart().flatMap((s) => s.points)) / this.pointStep()) *
+      this.pointStep(),
+  );
+  readonly pointTicks = computed(() =>
+    Array.from(
+      { length: Math.round((this.maxPoints() - this.minPoints()) / this.pointStep()) + 1 },
+      (_, i) => this.minPoints() + i * this.pointStep(),
+    ),
+  );
+  readonly dayTicks = computed(() => Array.from({ length: this.maxDay() + 1 }, (_, i) => i));
+  readonly tooltip = computed(() => {
+    const active = this.activePoint();
+    const line = this.chart().find((s) => s.id === active?.seasonId);
+    if (!active || !line?.available || line.points[active.index] === undefined) return null;
+    const day = line.days[active.index];
+    const points = line.points[active.index];
+    return {
+      label: line.label,
+      day,
+      points,
+      color: line.color,
+      x: Math.min(725, Math.max(60, this.chartX(day) - 115)),
+      y: Math.max(8, this.chartY(points) - 72),
+      pointX: this.chartX(day),
+      pointY: this.chartY(points),
+    };
+  });
   newName = 'La mia simulazione';
   readonly drafts = signal<
     Record<
@@ -198,13 +251,51 @@ export class App {
     }
   }
   toggleComparison(id: string, checked: boolean): void {
-    const next = this.comparisonIds().filter((value) => value !== id);
+    const next = this.selectedComparisonIds().filter((value) => value !== id);
     if (checked) next.push(id);
-    if (next.length > 5) {
-      this.archive.error.set('Confronta al massimo cinque stagioni alla volta.');
+    this.comparisonIds.set(next);
+    this.activePoint.set(null);
+  }
+  selectAllComparisons(): void {
+    this.comparisonIds.set(this.seasons().map((season) => season.id));
+    this.activePoint.set(null);
+  }
+  seasonHasFavorite(season: Season): boolean {
+    return season.teams.some((team) => this.isFavorite(team.name));
+  }
+  seasonColor(id: string): string {
+    const index = this.seasons().findIndex((s) => s.id === id);
+    return `hsl(${(index * 137.508) % 360} 70% 35%)`;
+  }
+  chartX(day: number): number {
+    return 60 + (day / this.maxDay()) * 910;
+  }
+  chartY(points: number): number {
+    return 460 - ((points - this.minPoints()) / (this.maxPoints() - this.minPoints())) * 430;
+  }
+  chartKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.activePoint.set(null);
       return;
     }
-    this.comparisonIds.set(next);
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const lines = this.chart().filter((s) => s.available);
+    if (!lines.length) return;
+    const active = this.activePoint();
+    let series = Math.max(
+      0,
+      lines.findIndex((s) => s.id === active?.seasonId),
+    );
+    let index = active?.index ?? 0;
+    if (event.key === 'ArrowUp') series = Math.max(0, series - 1);
+    if (event.key === 'ArrowDown') series = Math.min(lines.length - 1, series + 1);
+    if (event.key === 'ArrowLeft') index--;
+    if (event.key === 'ArrowRight') index++;
+    this.activePoint.set({
+      seasonId: lines[series].id,
+      index: Math.max(0, Math.min(lines[series].points.length - 1, index)),
+    });
   }
   comparisonChanged(id: string, event: Event): void {
     if (event.target instanceof HTMLInputElement) this.toggleComparison(id, event.target.checked);
@@ -350,12 +441,7 @@ export class App {
     return this.displayTeamName(season?.teams.find((t) => t.id === id)?.name ?? id);
   }
   polyline(points: number[], days: number[]): string {
-    return points
-      .map(
-        (p, i) =>
-          `${40 + (days[i] / this.maxDay()) * 700},${210 - ((p - this.minPoints()) / (this.maxPoints() - this.minPoints())) * 180}`,
-      )
-      .join(' ');
+    return points.map((p, i) => `${this.chartX(days[i])},${this.chartY(p)}`).join(' ');
   }
   async import(event: Event, kind: 'data' | 'simulations'): Promise<void> {
     const input = event.target;
