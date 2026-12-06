@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T14:19:13.445Z",
+  "generatedAt": "2026-12-06T14:23:07.657Z",
   "seasons": [
     {
       "id": "demo-a",
@@ -1286,8 +1286,8 @@
               "id": "558499",
               "home": "107",
               "away": "586",
-              "homeGoals": -1,
-              "awayGoals": -1
+              "homeGoals": 2,
+              "awayGoals": 2
             },
             {
               "id": "558500",
@@ -1300,8 +1300,8 @@
               "id": "558501",
               "home": "470",
               "away": "108",
-              "homeGoals": -1,
-              "awayGoals": -1
+              "homeGoals": 4,
+              "awayGoals": 4
             },
             {
               "id": "558502",
@@ -1342,15 +1342,15 @@
               "id": "558507",
               "home": "5911",
               "away": "7397",
-              "homeGoals": -1,
-              "awayGoals": -1
+              "homeGoals": 2,
+              "awayGoals": 0
             },
             {
               "id": "558508",
               "home": "113",
               "away": "5890",
-              "homeGoals": -1,
-              "awayGoals": -1
+              "homeGoals": 0,
+              "awayGoals": 1
             }
           ]
         },
