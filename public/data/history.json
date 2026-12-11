@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T16:39:33.603Z",
+  "generatedAt": "2026-12-11T21:56:08.158Z",
   "seasons": [
     {
       "id": "demo-a",
@@ -1356,77 +1356,77 @@
         },
         {
           "number": 15,
-          "Giocata": false,
+          "Giocata": true,
           "matches": [
             {
               "id": "558489",
               "home": "113",
               "away": "98",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558490",
               "home": "7397",
               "away": "103",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558491",
               "home": "115",
               "away": "470",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": 2,
+              "awayGoals": 3
             },
             {
               "id": "558492",
               "home": "5890",
               "away": "471",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558493",
               "home": "112",
               "away": "99",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558494",
               "home": "104",
               "away": "454",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558495",
               "home": "108",
               "away": "586",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558496",
               "home": "109",
               "away": "5911",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558497",
               "home": "102",
               "away": "107",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             },
             {
               "id": "558498",
               "home": "110",
               "away": "100",
-              "homeGoals": 0,
-              "awayGoals": 0
+              "homeGoals": -1,
+              "awayGoals": -1
             }
           ]
         },
